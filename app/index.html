@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla Spotting Analyzer</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f8fafc;
+      padding: 20px;
+      text-align: center;
+    }
+    button {
+      font-size: 24px;
+      padding: 20px 30px;
+      border-radius: 14px;
+      border: none;
+      background: #111827;
+      color: white;
+      margin: 10px;
+    }
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+    .stat {
+      font-size: 16px;
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🚗 Tesla Spotting</h1>
+
+  <button onclick="addSighting()">Saw a Tesla</button>
+  <button onclick="reset()">Reset</button>
+
+  <div class="card" id="stats">
+    <p>Tap the button when you see a Tesla.</p>
+  </div>
+
+<script>
+  let times = [];
+
+  function addSighting() {
+    times.push(Date.now());
+    updateStats();
+  }
+
+  function reset() {
+    times = [];
+    updateStats();
+  }
+
+  function updateStats() {
+    const statsDiv = document.getElementById("stats");
+
+    if (times.length < 2) {
+      statsDiv.innerHTML = "<p>Add at least two sightings.</p>";
+      return;
+    }
+
+    let intervals = [];
+    for (let i = 1; i < times.length; i++) {
+      intervals.push((times[i] - times[i - 1]) / 1000);
+    }
+
+    const mean = intervals.reduce((a,b)=>a+b,0)/intervals.length;
+    const variance = intervals.reduce((a,b)=>a+(b-mean)**2,0)/intervals.length;
+    const std = Math.sqrt(variance);
+    const cv = std / mean;
+
+    let interpretation = "Inconclusive";
+    if (intervals.length >= 10) {
+      if (cv > 1.2) interpretation = "Likely clustered (groups + gaps)";
+      else if (cv < 0.8) interpretation = "More regular than random";
+      else interpretation = "Consistent with random spacing";
+    }
+
+    statsDiv.innerHTML = `
+      <div class="stat">Sightings: <b>${times.length}</b></div>
+      <div class="stat">Mean gap: <b>${mean.toFixed(2)} s</b></div>
+      <div class="stat">Std dev: <b>${std.toFixed(2)} s</b></div>
+      <div class="stat">CV: <b>${cv.toFixed(2)}</b></div>
+      <div class="stat"><b>${interpretation}</b></div>
+    `;
+  }
+</script>
+
+</body>
+</html>
